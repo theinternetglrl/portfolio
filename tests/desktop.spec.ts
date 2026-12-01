@@ -62,12 +62,18 @@ test('desktop apps and window controls', async ({page}) => {
   await expect(gdg.getByText('Live Demo Currently Unavailable')).toBeVisible();
   await expect(gdg.locator('video, img, a')).toHaveCount(0);
   const featured = finder.locator('.project-card').filter({hasText: 'CineQuest'});
-  const hoverFrame = featured.locator('.project-media');
-  await expect(hoverFrame.locator('img')).toHaveJSProperty('complete', true);
-  await hoverFrame.hover();
-  await expect.poll(() => hoverFrame.locator('video').evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(0);
+  const previewFrame = featured.locator('.project-media');
+  await expect(previewFrame.locator('img')).toHaveJSProperty('complete', true);
+  await expect(previewFrame.locator('video')).toHaveCount(0);
+  await expect(previewFrame.getByRole('button')).toHaveCount(0);
+  await previewFrame.hover();
+  await expect(previewFrame.locator('video')).toHaveJSProperty('muted', true);
+  await expect(previewFrame.locator('video')).toHaveJSProperty('controls', false);
+  await expect.poll(() => previewFrame.locator('video').evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(0);
   await finder.getByRole('button', {name: 'List view'}).hover();
-  await expect(hoverFrame.locator('video')).toHaveCount(0);
+  await expect(previewFrame.locator('video')).toHaveJSProperty('loop', true);
+  await expect(previewFrame.locator('video')).toHaveJSProperty('paused', true);
+  await expect(previewFrame.locator('video')).toBeHidden();
   await finder.getByRole('button', {name: 'List view'}).click();
   await expect(finder.getByRole('button', {name: 'List view'})).toHaveAttribute('aria-pressed', 'true');
   await finder.getByRole('button', {name: 'Grid view'}).click();
@@ -84,12 +90,14 @@ test('desktop apps and window controls', async ({page}) => {
     await quickTime.getByLabel('Project walkthrough').selectOption(id);
     const video = quickTime.getByLabel(title + ' walkthrough');
     await expect.poll(() => video.evaluate((player: HTMLVideoElement) => player.duration)).toBeGreaterThan(7);
-    await video.evaluate((player: HTMLVideoElement) => {player.muted = true; return player.play();});
+    await expect(video).toHaveJSProperty('muted', true);
     await expect.poll(() => video.evaluate((player: HTMLVideoElement) => player.currentTime)).toBeGreaterThan(0);
   }
+  const cinequestVideo = page.locator('video[aria-label="CineQuest walkthrough"]');
   await quickTime.getByRole('button', {name: 'Minimize window'}).click();
+  await expect(cinequestVideo).toHaveJSProperty('paused', true);
   await dock.getByRole('button', {name: 'QuickTime Player (minimized)'}).click();
-  await expect(quickTime.getByLabel('CineQuest walkthrough')).toHaveJSProperty('paused', true);
+  await expect(cinequestVideo).toHaveJSProperty('paused', false);
   await quickTime.getByRole('button', {name: 'Close window'}).click();
   await expect(quickTime).toHaveCount(0);
   for (const [app, content] of [['Visual Studio Code', 'Explorer'], ['Figma', 'Something creative is in the works.'], ['GitHub', 'Repositories'], ['Notion', 'Volunteer Experience'], ['Mail', 'Let’s create something meaningful together.']]) {
@@ -177,16 +185,19 @@ for (const [width, height] of [[320, 660], [375, 667], [390, 844], [430, 932], [
       else await button.click();
       const win = page.locator('.window.focused');
       await expect(win).toBeVisible();
-      const {x, y, width: windowWidth, height: windowHeight} = (await win.boundingBox())!;
+      const {x, width: windowWidth} = (await win.boundingBox())!;
       const dockTop = (await dock.boundingBox())!.y;
       expect(x).toBeGreaterThanOrEqual(0);
       expect(x + windowWidth).toBeLessThanOrEqual(width + 1);
-      expect(y + windowHeight).toBeLessThanOrEqual(dockTop + 1);
+      await expect.poll(async () => {
+        const bounds = (await win.boundingBox())!;
+        return bounds.y + bounds.height;
+      }).toBeLessThanOrEqual(dockTop + 1);
       for (const control of ['Close window', 'Minimize window']) await expect(win.getByRole('button', {name: control})).toBeInViewport();
       if (app === 'Finder') {
         await expect(win.locator('.project-card')).toHaveCount(4);
         await expect(win.locator('video')).toHaveCount(0);
-        const play = win.getByRole('button', {name: 'Play CineQuest demo'});
+        const play = win.getByRole('button', {name: 'Watch Demo', exact: true}).first();
         if (touch) await play.tap();
         else await play.click();
         await expect(page.locator('.window.focused').getByLabel('CineQuest walkthrough')).toBeVisible();

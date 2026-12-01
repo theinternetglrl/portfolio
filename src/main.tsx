@@ -84,9 +84,10 @@ function Desktop() {
   const project = projects.find(item => item.id === projectId) ?? projects[0];
   const details = (id: string) => {setProjectId(id); open('project');};
   const watch = (id: string) => {setDemoId(id); open('film');};
+  const visible = (id: WindowId) => Boolean(windows[id] && !windows[id]?.minimized && !closing.includes(id) && (!mobile || active === id));
   const content = {
-    about: <About open={open}/>, finder: <Finder details={details} watch={watch} reduced={prefs.reduced}/>, project: <ProjectDetails key={projectId} project={project} watch={watch} reduced={prefs.reduced}/>, code: <Code/>, figma: <Figma/>,
-    github: <GitHub/>, notion: <Notion details={details}/>, film: <Film id={demoId} select={setDemoId} visible={Boolean(windows.film && !windows.film.minimized && !closing.includes('film') && (!mobile || active === 'film'))}/>, preview: <Preview/>, mail: <Mail/>,
+    about: <About open={open}/>, finder: <Finder details={details} watch={watch} reduced={prefs.reduced} visible={visible('finder')}/>, project: <ProjectDetails key={projectId} project={project} watch={watch} reduced={prefs.reduced} visible={visible('project')}/>, code: <Code/>, figma: <Figma/>,
+    github: <GitHub/>, notion: <Notion details={details}/>, film: <Film id={demoId} select={setDemoId} visible={visible('film')}/>, preview: <Preview/>, mail: <Mail/>,
     settings: <Settings preferences={prefs} update={setPrefs} reset={reset}/>,
   };
   return <div className={'desktop ' + (prefs.dark ? 'dark ' : '') + (prefs.reduced ? 'reduce' : '')} onKeyDown={event => {if (event.key === 'Escape') setMenu(false);}}>
