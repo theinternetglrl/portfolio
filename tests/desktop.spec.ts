@@ -92,7 +92,7 @@ test('desktop apps and window controls', async ({page}) => {
   await expect(quickTime.getByLabel('CineQuest walkthrough')).toHaveJSProperty('paused', true);
   await quickTime.getByRole('button', {name: 'Close window'}).click();
   await expect(quickTime).toHaveCount(0);
-  for (const [app, content] of [['Visual Studio Code', 'Explorer'], ['Figma', 'Layers'], ['GitHub', 'Repositories'], ['Notion', 'Volunteer Experience'], ['Mail', 'Let’s create something meaningful together.']]) {
+  for (const [app, content] of [['Visual Studio Code', 'Explorer'], ['Figma', 'Something creative is in the works.'], ['GitHub', 'Repositories'], ['Notion', 'Volunteer Experience'], ['Mail', 'Let’s create something meaningful together.']]) {
     await dock.getByRole('button', {name: app, exact: true}).click();
     await expect(page.locator('.focused').getByRole('heading', {name: content}).first()).toBeVisible();
   }
@@ -101,8 +101,10 @@ test('desktop apps and window controls', async ({page}) => {
   await code.getByRole('button', {name: 'languages.json', exact: true}).click();
   await expect(code.getByText('"Java"', {exact: true})).toBeVisible();
   await dock.getByRole('button', {name: 'Figma', exact: true}).click();
-  await page.getByRole('button', {name: 'Personal & Creative'}).click();
-  await expect(page.getByRole('heading', {name: 'Personal & Creative'})).toBeVisible();
+  await expect(code.getByRole('button', {name: 'languages.json', exact: true})).toHaveCount(1);
+  const studio = page.getByRole('region', {name: 'Design Studio'});
+  await expect(studio.getByText('My design collection is coming soon. Stay tuned!', {exact: true})).toBeVisible();
+  await expect(studio.locator('.window-body').getByRole('button')).toHaveCount(0);
   await dock.getByRole('button', {name: 'Notion', exact: true}).click();
   await page.getByRole('button', {name: 'Bashosh – Beyond Stories'}).click();
   await expect(page.getByText('Attendee Experience Lead')).toBeVisible();
@@ -140,6 +142,25 @@ test('mobile dock and scroll', async ({browser}) => {
   await page.getByRole('region', {name: 'My Projects'}).getByRole('button', {name: 'Minimize window'}).tap();
   await page.getByRole('button', {name: 'Finder (minimized)'}).tap();
   await expect(page.getByRole('region', {name: 'My Projects'})).toBeVisible();
+  const dock = page.getByRole('navigation', {name: 'Applications'});
+  await dock.getByRole('button', {name: 'Visual Studio Code', exact: true}).tap();
+  const code = page.getByRole('region', {name: 'Visual Studio Code'});
+  const explorer = code.getByRole('complementary', {name: 'Explorer'});
+  const toggle = code.locator('button[aria-controls="skills-explorer"]');
+  await explorer.getByRole('button', {name: 'project-management.json', exact: true}).tap();
+  await expect(code.getByText('"Team Leadership"', {exact: true})).toBeVisible();
+  await expect(code.getByRole('button', {name: 'project-management.json', exact: true})).toHaveCount(1);
+  await toggle.tap();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(explorer).toBeHidden();
+  await expect(code.getByText('"Team Leadership"', {exact: true})).toBeVisible();
+  await toggle.tap();
+  await expect(explorer).toBeVisible();
+  await dock.getByRole('button', {name: 'Figma', exact: true}).tap();
+  const studio = page.getByRole('region', {name: 'Design Studio'});
+  await expect(studio.getByRole('heading', {name: 'Something creative is in the works.'})).toBeVisible();
+  await expect(studio.getByText('My design collection is coming soon. Stay tuned!', {exact: true})).toBeVisible();
+  await expect(studio.locator('.window-body').getByRole('button')).toHaveCount(0);
   await page.close();
 });
 

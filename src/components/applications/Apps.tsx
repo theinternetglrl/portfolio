@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import type { ImgHTMLAttributes } from 'react';
 import { profile, resume } from '../../data/profile';
-import { personalDesigns, projects } from '../../data/projects';
+import { projects } from '../../data/projects';
 import { experience } from '../../data/experience';
 import { skillFiles } from '../../data/skills';
 import { links, repositories } from '../../data/links';
@@ -32,27 +32,23 @@ export function About({open}: {open: OpenApp}) {
 type SkillFile = keyof typeof skillFiles;
 export function Code() {
   const [file, setFile] = useState<SkillFile>('README.md');
-  const [tabs, setTabs] = useState<SkillFile[]>(['README.md']);
-  return <div className="editor"><div className="workspace">
-    <aside className="sidebar"><h3>Explorer</h3>{(Object.keys(skillFiles) as SkillFile[]).map(name => <button key={name} aria-pressed={file === name} onClick={() => {setFile(name); setTabs(current => current.includes(name) ? current : [...current, name]);}}>{name}</button>)}</aside>
-    <main className="pane"><div className="toolbar tabs">{tabs.map(name => <button key={name} aria-pressed={file === name} onClick={() => setFile(name)}>{name}</button>)}</div>
+  const [explorerOpen, setExplorerOpen] = useState(true);
+  return <div className="editor">
+    <div className="editor-explorer-toggle"><button aria-expanded={explorerOpen} aria-controls="skills-explorer" onClick={() => setExplorerOpen(!explorerOpen)}>Explorer</button></div>
+    <div className="workspace editor-workspace" data-explorer-open={explorerOpen}>
+      <aside className="sidebar" id="skills-explorer" aria-label="Explorer">
+        <h3>Explorer</h3>
+        {(Object.keys(skillFiles) as SkillFile[]).map(name => <button key={name} aria-pressed={file === name} onClick={() => setFile(name)}>{name}</button>)}
+      </aside>
+      <main className="pane" key={file}>
       <div className="source">{skillFiles[file].split('\n').map((line, index) => <div className="code-line" key={index}><span aria-hidden="true">{index + 1}</span><code>{line.split(/("[^"]*"|\bconst\b|^# .*)/g).map((token, i) => <b className={i % 2 ? (token.startsWith('"') ? 'string' : 'keyword') : ''} key={i}>{token}</b>)}</code></div>)}</div>
     </main>
     </div><div className="editor-status"><span>{file}</span><span>{file.split('.').at(-1) === 'md' ? 'Markdown' : file.endsWith('.ts') ? 'TypeScript' : 'JSON'} · UTF-8</span></div></div>;
 }
-const designPages = [...projects.filter(item => item.group === 'featured' || item.designs?.length), {name: 'Personal & Creative', designs: personalDesigns, category: 'Personal and creative projects'}];
 export function Figma() {
-  const [page, setPage] = useState(0);
-  const [asset, setAsset] = useState(0);
-  const [zoom, setZoom] = useState(100);
-  const selected = designPages[page];
-  const designs = selected.designs ?? [];
-  return <div className="workspace studio"><aside className="sidebar"><h3>Layers</h3>{designPages.map((item, index) => <button key={item.name} aria-pressed={page === index} onClick={() => {setPage(index); setAsset(0); setZoom(100);}}>{item.name}</button>)}
-    {designs.map((src, index) => <button className="thumbnail" key={src} aria-label={'Preview design ' + (index + 1)} aria-pressed={asset === index} onClick={() => setAsset(index)}><Image src={src} alt={'Design ' + (index + 1)}/></button>)}</aside>
-    <main className="pane"><div className="toolbar"><strong>Design Studio</strong>{designs.length > 0 && <div className="toolbar-end"><Zoom value={zoom} set={setZoom}/></div>}</div>
-      <div className="design-canvas">{designs[asset] ? <Image key={designs[asset]} src={designs[asset]} alt={selected.name + ' design'} style={{width: zoom + '%'}} /> : <Empty icon="figma" title={selected.name}>Design previews will appear here when available.</Empty>}</div>
-      <div className="design-info"><strong>{selected.name}</strong><span>{selected.category}</span></div>
-    </main></div>;
+  return <div className="design-canvas">
+    <Empty icon="figma" title="Something creative is in the works.">My design collection is coming soon. Stay tuned!</Empty>
+  </div>;
 }
 export function External({url, children}: {url: string; children: React.ReactNode}) {
   return <a href={url} target="_blank" rel="noreferrer">{children}</a>;
